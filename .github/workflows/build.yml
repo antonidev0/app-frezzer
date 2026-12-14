@@ -1,7 +1,10 @@
 name: Compilar APK
 
 on:
+  # Solo main y los PR: así no se compila dos veces lo mismo, y Maven Central
+  # no corta las descargas por exceso de peticiones (error 429).
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -17,6 +20,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
       # El runner de GitHub ya trae el Android SDK instalado (ANDROID_HOME).
       - name: Compilar
         run: ./gradlew --no-daemon assembleDebug
