@@ -26,8 +26,6 @@ Funciona **sin root y sin quitar tus cuentas**, gracias a [Shizuku](https://shiz
      sdkmanager --licenses
      ```
 
-No hace falta el NDK: esta app es 100 % Kotlin.
-
 ## 2. Compilar
 
 Desde la carpeta del proyecto, en la terminal de VS Code:
@@ -126,7 +124,3 @@ app/src/main/java/dev/antoni/frezzer/
 ├── ShizukuShell.kt    # ejecutar comandos "pm" a través de Shizuku
 └── MainActivity.kt    # la pantalla: buscador, lista e interruptores
 ```
-
-## ¿Y Rust?
-
-Las funciones que congelan apps (`DevicePolicyManager`) solo existen en Java/Kotlin, así que la app es Kotlin. Si más adelante quieres añadir lógica propia en Rust (por ejemplo, horarios de congelación), se puede compilar como librería con `cargo-ndk` y llamarla desde Kotlin por JNI; para eso sí harían falta el NDK y `rustup target add aarch64-linux-android`.
