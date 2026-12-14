@@ -73,12 +73,14 @@ Si tienes ordenador, también puedes iniciarlo por USB con el comando que muestr
 - *Mostrar todas las apps del sistema* enseña también los servicios internos sin icono.
 - Menú ⋮ > **Descongelar todas**.
 - El título indica qué método se está usando: *Shizuku* o *Device Owner*.
-- Hay apps **protegidas** que no se pueden congelar porque dejarías el móvil inservible: Ajustes, la interfaz del sistema, tu launcher, tu teclado, Servicios de Google Play, el teléfono y la propia Frezzer.
+- Hay apps **protegidas** que no se pueden congelar porque dejarías el móvil inservible o sin forma de deshacerlo: Ajustes, la interfaz del sistema, tu launcher, tu teclado, el teléfono, el instalador de apps, Shizuku y la propia Frezzer. Todas las demás, también las del sistema, se pueden congelar.
 
 ## 6. Si algo falla
 
 - *"Shizuku no está activo"*: abre Shizuku y pulsa *Iniciar*. Esto pasa siempre después de reiniciar el móvil.
-- Hay móviles que no dejan desactivar algunas apps del sistema, ni siquiera con Shizuku. En ese caso la app muestra el error de Android.
+- **Apps del sistema**: marca *Mostrar todas las apps del sistema* para ver también las que no tienen icono, como los servicios de Xiaomi. Si el móvil no deja desactivar una app del sistema (pasa mucho en Xiaomi/HyperOS), Frezzer usa un plan B: la quita solo para tu usuario con `pm uninstall -k --user 0`. El APK sigue en el sistema y tus datos se conservan, así que al descongelarla vuelve tal cual. Si también falla, la app muestra el error exacto de Android.
+- Congelar apps del sistema puede romper funciones del móvil. Si algo deja de ir bien, descongela lo último que congelaste o usa *Descongelar todas*.
+- Si desinstalas Frezzer, las apps congeladas siguen congeladas. Para recuperarlas sin Frezzer, con el ordenador: `adb shell pm enable NOMBRE.DEL.PAQUETE` o `adb shell cmd package install-existing NOMBRE.DEL.PAQUETE`.
 - **Xiaomi / Redmi / POCO**: en *Opciones de desarrollador*, activa también *Depuración USB (ajustes de seguridad)*.
 
 ## 7. Opcional: modo Device Owner

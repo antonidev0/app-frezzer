@@ -190,7 +190,7 @@ class MainActivity : Activity() {
 
     private fun toggle(app: AppEntry) {
         if (app.isProtected) {
-            toast("${app.label} está protegida: congelarla podría dejar el móvil inservible")
+            toast("${app.label} está protegida: congelarla podría dejar el móvil inservible o sin forma de deshacerlo")
             return
         }
         val target = !app.frozen
@@ -201,7 +201,11 @@ class MainActivity : Activity() {
                     app.frozen = target
                     toast(if (target) "❄ ${app.label} congelada" else "${app.label} descongelada")
                 } else {
-                    toast("No se pudo cambiar ${app.label}: $error")
+                    AlertDialog.Builder(this)
+                        .setTitle("No se pudo cambiar ${app.label}")
+                        .setMessage(error)
+                        .setPositiveButton("OK", null)
+                        .show()
                 }
                 applyFilter()
             }
