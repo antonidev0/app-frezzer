@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,7 +20,22 @@ jobs:
       # El runner de GitHub ya trae el Android SDK instalado (ANDROID_HOME).
       - name: Compilar
         run: ./gradlew --no-daemon assembleDebug
+      - name: Renombrar APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk frezzer.apk
       - uses: actions/upload-artifact@v5
         with:
           name: frezzer-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: frezzer.apk
+
+      # En cada cambio en main, publica el APK en la release "ultima".
+      # Enlace fijo: https://github.com/<usuario>/<repo>/releases/latest/download/frezzer.apk
+      - name: Publicar release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ultima --yes --cleanup-tag || true
+          gh release create ultima frezzer.apk \
+            --title "Frezzer (última versión)" \
+            --notes "APK compilado automáticamente desde el commit ${GITHUB_SHA::7}. Instálalo con: adb install -r -t frezzer.apk" \
+            --target "$GITHUB_SHA" --latest

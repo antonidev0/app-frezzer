@@ -15,6 +15,19 @@ android {
         versionName = "1.0"
     }
 
+    // Clave de firma fija para la versión de depuración, guardada en el repo.
+    // Así todos los APK (los tuyos y los de GitHub) llevan la misma firma y se
+    // pueden instalar encima unos de otros sin desinstalar la app (cosa que no
+    // se puede hacer mientras sea Device Owner). No es una clave secreta.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.jks")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
