@@ -39,7 +39,13 @@ gradlew.bat assembleDebug      # Windows
 
 El APK queda en `app/build/outputs/apk/debug/app-debug.apk`.
 
-Si no quieres compilar en tu ordenador: cada vez que se sube código a GitHub, la acción **Compilar APK** genera el APK. Lo encuentras en la pestaña *Actions* del repositorio, dentro de la última ejecución, como `frezzer-debug-apk`.
+### O descárgalo ya compilado de GitHub
+
+No hace falta compilar en tu ordenador: cada vez que se actualiza `main`, GitHub compila la app y la publica en la release **ultima**. Descarga directa:
+
+**<https://github.com/antonidev0/app-frezzer/releases/latest/download/frezzer.apk>**
+
+Todos los APK, los de GitHub y los que compiles tú, llevan la misma firma (`app/debug.jks`), así que puedes instalar uno encima de otro sin desinstalar la app.
 
 ## 3. Instalar en el móvil
 
@@ -49,9 +55,9 @@ Si no quieres compilar en tu ordenador: cada vez que se sube código a GitHub, l
    ```
    adb devices
    ```
-4. Instala la app:
+4. Instala la app (usa la ruta del APK que hayas descargado o compilado):
    ```
-   adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+   adb install -r -t frezzer.apk
    ```
    El `-t` es necesario porque la versión de depuración está marcada como *de prueba*, lo que te permite quitar el Device Owner desde el ordenador si algo sale mal (ver sección 6).
 
