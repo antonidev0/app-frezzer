@@ -57,9 +57,9 @@ Todos los APK, los de GitHub y los que compiles tú, llevan la misma firma (`app
    ```
 4. Instala la app (usa la ruta del APK que hayas descargado o compilado):
    ```
-   adb install -r -t frezzer.apk
+   adb install -r frezzer.apk
    ```
-   El `-t` es necesario porque la versión de depuración está marcada como *de prueba*, lo que te permite quitar el Device Owner desde el ordenador si algo sale mal (ver sección 6).
+   También puedes copiar `frezzer.apk` al móvil y abrirlo desde el gestor de archivos (permite *instalar apps desconocidas* cuando lo pida). Ojo: si lo descargas desde la pestaña *Actions* viene dentro de un `.zip`; descomprímelo primero.
 
 ## 4. Convertir Frezzer en Device Owner
 
@@ -99,13 +99,7 @@ Mientras Frezzer sea Device Owner **no se puede desinstalar**. Para quitarla:
 1. Abre Frezzer y en el menú ⋮ elige **Quitar Device Owner**. Esto descongela todo primero.
 2. Ya puedes desinstalarla con normalidad (`adb uninstall dev.antoni.frezzer`).
 
-Si no puedes abrir la app, desde el ordenador:
-
-```
-adb shell dpm remove-active-admin dev.antoni.frezzer/.AdminReceiver
-```
-
-Este comando solo funciona con la versión de depuración (la que se instala con `adb install -t`). Antes, si puedes, descongela las apps desde Frezzer: si quitas el Device Owner con apps congeladas, esas apps se quedan ocultas, y la forma segura de recuperarlas es volver a poner Frezzer como Device Owner y descongelarlas.
+**Importante:** quita siempre el Device Owner desde la propia app. Si lo quitas con apps congeladas, esas apps se quedan ocultas, y la forma de recuperarlas es volver a poner Frezzer como Device Owner y descongelarlas.
 
 ## Estructura del código
 

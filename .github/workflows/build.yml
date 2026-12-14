@@ -37,5 +37,5 @@ jobs:
           gh release delete ultima --yes --cleanup-tag || true
           gh release create ultima frezzer.apk \
             --title "Frezzer (última versión)" \
-            --notes "APK compilado automáticamente desde el commit ${GITHUB_SHA::7}. Instálalo con: adb install -r -t frezzer.apk" \
+            --notes "APK compilado automáticamente desde el commit ${GITHUB_SHA::7}. Instálalo con: adb install -r frezzer.apk" \
             --target "$GITHUB_SHA" --latest
