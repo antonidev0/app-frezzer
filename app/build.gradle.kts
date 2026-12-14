@@ -44,5 +44,7 @@ android {
 }
 
 dependencies {
-    // Sin dependencias externas: solo el framework de Android y Kotlin.
+    // Shizuku: ejecutar comandos con permisos de adb sin root.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }
