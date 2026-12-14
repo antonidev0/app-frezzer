@@ -5,20 +5,32 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- Pantalla que se ve mientras la app aún no es Device Owner. -->
+    <!-- Pantalla que se ve mientras Shizuku no está listo. -->
     <ScrollView
         android:id="@+id/setupView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/setupText"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="24dp"
-            android:textIsSelectable="true"
-            android:textSize="16sp" />
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:id="@+id/setupText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textIsSelectable="true"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/setupButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp" />
+        </LinearLayout>
     </ScrollView>
 
     <!-- Pantalla principal: buscador + lista de apps. -->

@@ -2,13 +2,13 @@
 
 App de Android que **congela** otras apps de tu móvil: desaparecen del cajón de apps, no se pueden abrir y **no se ejecutan ni en segundo plano** (sin notificaciones, alarmas ni trabajos ocultos). Sus datos no se borran: al descongelarlas vuelven tal cual estaban.
 
-Funciona sin root, gracias a que la app se registra como **Device Owner** (administradora del dispositivo) y usa `DevicePolicyManager.setApplicationHidden()`.
+Funciona **sin root y sin quitar tus cuentas**, gracias a [Shizuku](https://shizuku.rikka.app/), que deja a la app ejecutar `pm disable-user` con los permisos de adb. Si lo prefieres, también puede funcionar como **Device Owner** (sección 7).
 
 > Solo funciona en Android (8.0 o superior). iOS no permite que una app bloquee otras.
 
 ---
 
-## 1. Qué necesitas en el ordenador
+## 1. Qué necesitas en el ordenador (solo si quieres compilar tú)
 
 - **JDK 17** (por ejemplo, [Temurin 17](https://adoptium.net/)).
 - **VS Code** con la extensión *Kotlin* (opcional, solo para editar).
@@ -49,19 +49,43 @@ Todos los APK, los de GitHub y los que compiles tú, llevan la misma firma (`app
 
 ## 3. Instalar en el móvil
 
-1. En el móvil: *Ajustes > Información del teléfono* y toca 7 veces *Número de compilación* para activar las opciones de desarrollador.
-2. En *Ajustes > Sistema > Opciones de desarrollador* activa **Depuración USB**.
-3. Conecta el móvil por USB, acepta el aviso de confianza y comprueba que aparece con:
-   ```
-   adb devices
-   ```
-4. Instala la app (usa la ruta del APK que hayas descargado o compilado):
-   ```
-   adb install -r frezzer.apk
-   ```
-   También puedes copiar `frezzer.apk` al móvil y abrirlo desde el gestor de archivos (permite *instalar apps desconocidas* cuando lo pida). Ojo: si lo descargas desde la pestaña *Actions* viene dentro de un `.zip`; descomprímelo primero.
+Descarga [frezzer.apk](https://github.com/antonidev0/app-frezzer/releases/latest/download/frezzer.apk) en el móvil y ábrelo. Si te lo pide, permite *instalar apps desconocidas* para el navegador o el gestor de archivos.
 
-## 4. Convertir Frezzer en Device Owner
+Si lo bajas desde la pestaña *Actions*, viene dentro de un `.zip`: descomprímelo primero. Con el móvil conectado al ordenador, también puedes usar `adb install -r frezzer.apk`.
+
+## 4. Activar Shizuku (sin ordenador)
+
+1. Instala **Shizuku** desde Google Play o desde <https://github.com/RikkaApps/Shizuku/releases>.
+2. Activa las opciones de desarrollador: *Ajustes > Información del teléfono* y toca 7 veces *Número de compilación*.
+3. Conéctate a una red **Wi-Fi**. Luego, en *Ajustes > Sistema > Opciones de desarrollador*, activa **Depuración inalámbrica**.
+4. Abre Shizuku y elige *Iniciar mediante depuración inalámbrica > Emparejamiento*. Shizuku pondrá una notificación.
+5. Vuelve a *Depuración inalámbrica* y toca *Vincular dispositivo con código de vinculación*. Escribe el código en la notificación de Shizuku.
+6. En Shizuku, pulsa **Iniciar**.
+7. Abre Frezzer, pulsa **Dar permiso a Frezzer** y elige *Permitir siempre*.
+
+**Después de cada reinicio** del móvil, Shizuku se apaga: ábrelo y pulsa *Iniciar* otra vez. Ya no hace falta emparejarlo de nuevo. Mientras Shizuku está apagado, las apps que congelaste **siguen congeladas**; solo necesitas Shizuku para congelar o descongelar.
+
+Si tienes ordenador, también puedes iniciarlo por USB con el comando que muestra Shizuku en *Iniciar mediante un ordenador conectado*.
+
+## 5. Usar la app
+
+- Toca una app (o su interruptor) para **congelarla** ❄. Vuelve a tocarla para descongelarla.
+- Una app congelada desaparece del cajón de apps, no se puede abrir y no se ejecuta en segundo plano. Para abrirla, descongélala primero.
+- Las congeladas aparecen arriba de la lista.
+- *Mostrar todas las apps del sistema* enseña también los servicios internos sin icono.
+- Menú ⋮ > **Descongelar todas**.
+- El título indica qué método se está usando: *Shizuku* o *Device Owner*.
+- Hay apps **protegidas** que no se pueden congelar porque dejarías el móvil inservible: Ajustes, la interfaz del sistema, tu launcher, tu teclado, Servicios de Google Play, el teléfono y la propia Frezzer.
+
+## 6. Si algo falla
+
+- *"Shizuku no está activo"*: abre Shizuku y pulsa *Iniciar*. Esto pasa siempre después de reiniciar el móvil.
+- Hay móviles que no dejan desactivar algunas apps del sistema, ni siquiera con Shizuku. En ese caso la app muestra el error de Android.
+- **Xiaomi / Redmi / POCO**: en *Opciones de desarrollador*, activa también *Depuración USB (ajustes de seguridad)*.
+
+## 7. Opcional: modo Device Owner
+
+Es una alternativa a Shizuku que no necesita reactivarse tras reiniciar. A cambio, hay que **quitar todas las cuentas del móvil** durante la activación. Si usas Shizuku, sáltate esta sección y la 8.
 
 Android solo deja poner un Device Owner si **no hay ninguna cuenta** en el móvil.
 
@@ -84,15 +108,7 @@ Android solo deja poner un Device Owner si **no hay ninguna cuenta** en el móvi
 | `Unknown admin` | La app no está instalada o el nombre está mal escrito. |
 | En Xiaomi: `SecurityException` | Activa también *Depuración USB (ajustes de seguridad)* en las opciones de desarrollador. |
 
-## 5. Usar la app
-
-- Toca una app (o su interruptor) para **congelarla** ❄. Vuelve a tocarla para descongelarla.
-- Las congeladas aparecen arriba de la lista.
-- *Mostrar todas las apps del sistema* enseña también los servicios internos sin icono.
-- Menú ⋮ > **Descongelar todas**.
-- Hay apps **protegidas** que no se pueden congelar porque dejarías el móvil inservible: Ajustes, la interfaz del sistema, tu launcher, tu teclado, Servicios de Google Play, el teléfono y la propia Frezzer.
-
-## 6. Quitar Frezzer como Device Owner
+## 8. Quitar Frezzer como Device Owner
 
 Mientras Frezzer sea Device Owner **no se puede desinstalar**. Para quitarla:
 
@@ -107,6 +123,7 @@ Mientras Frezzer sea Device Owner **no se puede desinstalar**. Para quitarla:
 app/src/main/java/dev/antoni/frezzer/
 ├── AdminReceiver.kt   # el receptor que Android registra como Device Owner
 ├── Freezer.kt         # congelar / descongelar / listar apps / apps protegidas
+├── ShizukuShell.kt    # ejecutar comandos "pm" a través de Shizuku
 └── MainActivity.kt    # la pantalla: buscador, lista e interruptores
 ```
 

@@ -18,13 +18,17 @@ data class AppEntry(
 )
 
 /**
- * Toda la lógica de congelar / descongelar.
+ * Toda la lógica de congelar / descongelar. Hay dos formas de hacerlo:
  *
- * "Congelar" = DevicePolicyManager.setApplicationHidden(..., true):
- *  - la app desaparece del cajón de apps y de Ajustes,
- *  - su proceso se detiene y no puede ejecutarse, ni siquiera en segundo plano
- *    (no recibe alarmas, trabajos, notificaciones push ni broadcasts),
- *  - sus datos NO se borran: al descongelarla vuelve tal cual estaba.
+ * 1. Shizuku (la normal): `pm disable-user --user 0 <paquete>`.
+ *    La app queda desactivada: desaparece del cajón de apps, su proceso se
+ *    detiene y no puede ejecutarse ni en segundo plano. Se descongela con
+ *    `pm enable`. Funciona sin quitar las cuentas del móvil.
+ *
+ * 2. Device Owner (si lo tienes activado): DevicePolicyManager.setApplicationHidden().
+ *    Mismo efecto, sin necesitar Shizuku después de cada reinicio.
+ *
+ * En ambos casos los datos de la app NO se borran.
  */
 class Freezer(private val context: Context) {
 
@@ -32,31 +36,79 @@ class Freezer(private val context: Context) {
     private val pm = context.packageManager
     private val admin = AdminReceiver.component(context)
 
+    enum class Mode { DEVICE_OWNER, SHIZUKU, NONE }
+
     fun isDeviceOwner(): Boolean = dpm.isDeviceOwnerApp(context.packageName)
 
-    fun isFrozen(packageName: String): Boolean =
-        try {
+    /** Qué método podemos usar ahora mismo. */
+    fun mode(): Mode = when {
+        isDeviceOwner() -> Mode.DEVICE_OWNER
+        ShizukuShell.hasPermission() -> Mode.SHIZUKU
+        else -> Mode.NONE
+    }
+
+    private fun isHidden(packageName: String): Boolean =
+        isDeviceOwner() && try {
             dpm.isApplicationHidden(admin, packageName)
         } catch (e: Exception) {
             false
         }
 
-    /** Devuelve true si Android aceptó el cambio. */
-    fun setFrozen(packageName: String, frozen: Boolean): Boolean {
-        if (frozen && packageName in protectedPackages()) return false
-        return try {
-            dpm.setApplicationHidden(admin, packageName, frozen)
-            isFrozen(packageName) == frozen
+    private fun isDisabled(info: ApplicationInfo): Boolean = !info.enabled
+
+    private fun isDisabled(packageName: String): Boolean =
+        try {
+            when (pm.getApplicationEnabledSetting(packageName)) {
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER -> true
+                else -> false
+            }
         } catch (e: Exception) {
             false
         }
+
+    fun isFrozen(packageName: String): Boolean = isHidden(packageName) || isDisabled(packageName)
+
+    /**
+     * Congela o descongela. Devuelve null si salió bien, o el mensaje de error.
+     */
+    fun setFrozen(packageName: String, frozen: Boolean): String? {
+        if (frozen && packageName in protectedPackages()) return "app protegida"
+        return try {
+            if (frozen) freeze(packageName) else unfreeze(packageName)
+        } catch (e: Throwable) {
+            e.message ?: e.toString()
+        }
+    }
+
+    private fun freeze(pkg: String): String? = when (mode()) {
+        Mode.DEVICE_OWNER -> {
+            dpm.setApplicationHidden(admin, pkg, true)
+            if (isHidden(pkg)) null else "Android no lo permitió"
+        }
+        Mode.SHIZUKU -> {
+            val r = ShizukuShell.run("pm", "disable-user", "--user", "0", pkg)
+            if (isDisabled(pkg)) null else r.output.ifEmpty { "código ${r.exitCode}" }
+        }
+        Mode.NONE -> "Shizuku no está activo"
+    }
+
+    private fun unfreeze(pkg: String): String? {
+        // Deshacemos lo que se haya usado para congelarla, sea cual sea.
+        if (isHidden(pkg)) dpm.setApplicationHidden(admin, pkg, false)
+        if (isDisabled(pkg)) {
+            if (!ShizukuShell.hasPermission()) return "hace falta Shizuku para descongelar esta app"
+            val r = ShizukuShell.run("pm", "enable", "--user", "0", pkg)
+            if (isDisabled(pkg)) return r.output.ifEmpty { "código ${r.exitCode}" }
+        }
+        return null
     }
 
     /** Descongela todas las apps que estén congeladas. Devuelve cuántas. */
     fun unfreezeAll(): Int {
         var count = 0
         for (info in installedApps()) {
-            if (isFrozen(info.packageName) && setFrozen(info.packageName, false)) count++
+            if (isFrozen(info.packageName) && setFrozen(info.packageName, false) == null) count++
         }
         return count
     }
@@ -113,7 +165,7 @@ class Freezer(private val context: Context) {
         for (info in installedApps()) {
             val pkg = info.packageName
             if (pkg == context.packageName) continue
-            val frozen = isFrozen(pkg)
+            val frozen = isHidden(pkg) || isDisabled(info)
             val installed = (info.flags and ApplicationInfo.FLAG_INSTALLED) != 0
             // Paquetes desinstalados pero con datos guardados: no nos interesan.
             if (!installed && !frozen) continue

@@ -24,7 +24,16 @@
             </intent-filter>
         </activity>
 
-        <!-- Receptor de administración: lo que convierte la app en Device Owner. -->
+        <!-- Necesario para que Shizuku pueda comunicarse con la app. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- Opcional: receptor de administración: solo se usa si activas el modo Device Owner. -->
         <receiver
             android:name=".AdminReceiver"
             android:description="@string/admin_description"

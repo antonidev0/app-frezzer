@@ -10,6 +10,7 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
+import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
@@ -18,6 +19,7 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import java.util.concurrent.Executors
+import rikka.shizuku.Shizuku
 
 class MainActivity : Activity() {
 
@@ -31,6 +33,12 @@ class MainActivity : Activity() {
     private lateinit var showSystem: CheckBox
     private lateinit var status: TextView
     private lateinit var adapter: AppAdapter
+
+    // Cuando Shizuku arranca, se para o responde a la petición de permiso, refrescamos la pantalla.
+    private val onShizukuReady = Shizuku.OnBinderReceivedListener { runOnUiThread { refreshScreen() } }
+    private val onShizukuDead = Shizuku.OnBinderDeadListener { runOnUiThread { refreshScreen() } }
+    private val onPermissionResult =
+        Shizuku.OnRequestPermissionResultListener { _, _ -> runOnUiThread { refreshScreen() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,23 +60,51 @@ class MainActivity : Activity() {
             override fun afterTextChanged(s: Editable?) = applyFilter()
         })
         showSystem.setOnCheckedChangeListener { _, _ -> reload() }
+
+        findViewById<Button>(R.id.setupButton).setOnClickListener {
+            if (ShizukuShell.isRunning()) ShizukuShell.requestPermission() else refreshScreen()
+        }
+
+        Shizuku.addBinderReceivedListenerSticky(onShizukuReady)
+        Shizuku.addBinderDeadListener(onShizukuDead)
+        Shizuku.addRequestPermissionResultListener(onPermissionResult)
     }
 
     override fun onResume() {
         super.onResume()
+        refreshScreen()
+    }
+
+    private fun refreshScreen() {
         invalidateOptionsMenu()
-        if (freezer.isDeviceOwner()) {
-            findViewById<View>(R.id.setupView).visibility = View.GONE
-            findViewById<View>(R.id.mainView).visibility = View.VISIBLE
+        val setupView = findViewById<View>(R.id.setupView)
+        val mainView = findViewById<View>(R.id.mainView)
+        val mode = freezer.mode()
+        if (mode != Freezer.Mode.NONE) {
+            setupView.visibility = View.GONE
+            mainView.visibility = View.VISIBLE
+            title = if (mode == Freezer.Mode.DEVICE_OWNER) "Frezzer · Device Owner" else "Frezzer · Shizuku"
             reload()
+            return
+        }
+        mainView.visibility = View.GONE
+        setupView.visibility = View.VISIBLE
+        title = "Frezzer"
+        val button = findViewById<Button>(R.id.setupButton)
+        val text = findViewById<TextView>(R.id.setupText)
+        if (ShizukuShell.isRunning()) {
+            text.text = PERMISSION_TEXT
+            button.text = "Dar permiso a Frezzer"
         } else {
-            findViewById<View>(R.id.mainView).visibility = View.GONE
-            findViewById<View>(R.id.setupView).visibility = View.VISIBLE
-            findViewById<TextView>(R.id.setupText).text = SETUP_TEXT
+            text.text = SETUP_TEXT
+            button.text = "Ya lo activé, comprobar"
         }
     }
 
     override fun onDestroy() {
+        Shizuku.removeBinderReceivedListener(onShizukuReady)
+        Shizuku.removeBinderDeadListener(onShizukuDead)
+        Shizuku.removeRequestPermissionResultListener(onPermissionResult)
         worker.shutdownNow()
         super.onDestroy()
     }
@@ -76,9 +112,9 @@ class MainActivity : Activity() {
     // ---- Menú ----
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        if (!freezer.isDeviceOwner()) return false
+        if (freezer.mode() == Freezer.Mode.NONE) return false
         menu.add(0, MENU_UNFREEZE_ALL, 0, "Descongelar todas")
-        menu.add(0, MENU_REMOVE_OWNER, 1, "Quitar Device Owner")
+        if (freezer.isDeviceOwner()) menu.add(0, MENU_REMOVE_OWNER, 1, "Quitar Device Owner")
         return true
     }
 
@@ -117,7 +153,7 @@ class MainActivity : Activity() {
                     runOnUiThread {
                         if (error == null) {
                             toast("Frezzer ya no es Device Owner")
-                            recreate()
+                            refreshScreen()
                         } else {
                             toast("No se pudo: $error")
                         }
@@ -159,13 +195,13 @@ class MainActivity : Activity() {
         }
         val target = !app.frozen
         worker.execute {
-            val ok = freezer.setFrozen(app.packageName, target)
+            val error = freezer.setFrozen(app.packageName, target)
             runOnUiThread {
-                if (ok) {
+                if (error == null) {
                     app.frozen = target
                     toast(if (target) "❄ ${app.label} congelada" else "${app.label} descongelada")
                 } else {
-                    toast("Android no permitió cambiar ${app.label}")
+                    toast("No se pudo cambiar ${app.label}: $error")
                 }
                 applyFilter()
             }
@@ -210,21 +246,27 @@ class MainActivity : Activity() {
         private const val MENU_REMOVE_OWNER = 2
 
         private val SETUP_TEXT = """
-            ❄ Frezzer todavía no es Device Owner
+            ❄ Activa Shizuku para empezar
 
-            Sin ese permiso Android no deja congelar otras apps. Para activarlo:
+            Frezzer usa Shizuku para congelar apps sin root y sin quitar tus cuentas.
 
-            1. Ve a Ajustes > Cuentas y elimina todas las cuentas (Google, Samsung, etc.). Podrás volver a añadirlas después.
+            1. Instala Shizuku (desde Google Play o desde GitHub: github.com/RikkaApps/Shizuku/releases).
 
-            2. Activa la depuración USB y conecta el móvil al ordenador.
+            2. Activa las opciones de desarrollador: Ajustes > Información del teléfono > toca 7 veces "Número de compilación".
 
-            3. En el ordenador ejecuta:
+            3. Conéctate a una red Wi-Fi y, en Opciones de desarrollador, activa "Depuración inalámbrica".
 
-            adb shell dpm set-device-owner dev.antoni.frezzer/.AdminReceiver
+            4. Abre Shizuku > "Iniciar mediante depuración inalámbrica" > "Emparejamiento" y sigue los pasos (te pedirá el código de vinculación que sale en Depuración inalámbrica). Luego pulsa "Iniciar".
 
-            4. Vuelve a abrir esta app.
+            5. Vuelve aquí y pulsa el botón de abajo.
 
-            Tienes todos los detalles en el README del repositorio.
+            Después de reiniciar el móvil tendrás que volver a pulsar "Iniciar" en Shizuku. Las apps que congelaste siguen congeladas aunque Shizuku esté apagado.
+        """.trimIndent()
+
+        private val PERMISSION_TEXT = """
+            ❄ Shizuku está activo
+
+            Solo falta que le des permiso a Frezzer. Pulsa el botón y elige "Permitir siempre".
         """.trimIndent()
     }
 }
